@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "dirty-repos",
   "name": "Dirty Repos",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Sidebar panel showing uncommitted changes across all your repos and worktrees.",
   "engines": {
     "orca": ">=1.4.322"
@@ -40,5 +40,6 @@
       "path": "images/panel.png",
       "alt": "Dirty Repos sidebar panel listing a repository with one untracked file as a tree"
     }
-  ]
+  ],
+  "icon": "images/icon.png"
 }

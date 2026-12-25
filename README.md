@@ -34,10 +34,6 @@ The plugin runs a Node worker with your user account's access.
 
 It only reads git (`worktree list`, `status`) and makes no network requests.
 
-## Known limitation
-
-Orca only offers a toggle for Source Control, so the button may close it if it was already selected.
-
 ## License
 
 [MIT](LICENSE)
