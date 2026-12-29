@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import type { OrcaWorkerApi } from 'orca/worker'
+import { readGroups, type Group } from './groups.ts'
 import type { Dirty, Scan } from './protocol'
 
 const exec = promisify(execFile)
@@ -14,8 +15,14 @@ const samePath = (a: string, b: string) => a.replace(/\\/g, '/') === b.replace(/
 
 export async function scan(orca: OrcaWorkerApi): Promise<Scan> {
   const { projects } = await orca.host.call('project.list', {})
-  const trees = new Map<string, { name: string; branch: string }>()
+  const trees = new Map<string, { name: string; branch: string; group: string | null; groupOrder: number }>()
   const errors: string[] = []
+  let groups = new Map<string, Group>()
+  try {
+    groups = await readGroups()
+  } catch (e) {
+    errors.push(`Project groups unavailable: ${(e as Error).message.split('\n')[0]}`)
+  }
 
   // Remote (SSH or paired server) projects cannot be read with the local git.
   for (const repo of projects) {
@@ -27,7 +34,8 @@ export async function scan(orca: OrcaWorkerApi): Promise<Scan> {
         const path = lines[0].replace(/^worktree /, '')
         if (lines.some((l) => l === 'bare' || l.startsWith('prunable'))) continue
         const ref = lines.find((l) => l.startsWith('branch '))
-        trees.set(path, { name: repo.name, branch: ref ? ref.slice('branch refs/heads/'.length) : 'detached' })
+        const group = groups.get(repo.path)
+        trees.set(path, { group: group?.name ?? null, groupOrder: group?.order ?? Number.MAX_SAFE_INTEGER, name: repo.name, branch: ref ? ref.slice('branch refs/heads/'.length) : 'detached' })
       }
     } catch (e) {
       errors.push(`${repo.name}: ${(e as Error).message.split('\n')[0]}`)
@@ -45,7 +53,7 @@ export async function scan(orca: OrcaWorkerApi): Promise<Scan> {
       }
     })
   )
-  dirty.sort((a, b) => a.path.localeCompare(b.path))
+  dirty.sort((a, b) => a.groupOrder - b.groupOrder || (a.group ?? '').localeCompare(b.group ?? '') || a.path.localeCompare(b.path))
   return { scanned: trees.size, dirty, errors }
 }
 

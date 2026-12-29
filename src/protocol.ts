@@ -1,4 +1,4 @@
-export type Dirty = { name: string; path: string; branch: string; files: string[] }
+export type Dirty = { name: string; path: string; branch: string; files: string[]; group: string | null; groupOrder: number }
 export type Scan = { scanned: number; dirty: Dirty[]; errors: string[] }
 
 declare module 'orca' {
